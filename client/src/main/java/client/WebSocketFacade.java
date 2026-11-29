@@ -40,7 +40,15 @@ public class WebSocketFacade extends Endpoint {
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 
-    public void send(String msg) throws Exception {
+    public void leave(String msg) throws Exception {
+        this.session.getBasicRemote().sendText(msg);
+    }
+
+    public void makeMove(String msg) throws Exception {
+        this.session.getBasicRemote().sendText(msg);
+    }
+
+    public void resign(String msg) throws Exception {
         this.session.getBasicRemote().sendText(msg);
     }
 }

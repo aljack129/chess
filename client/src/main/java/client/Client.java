@@ -8,8 +8,9 @@ import com.google.gson.Gson;
 import model.*;
 import chess.*;
 import ui.*;
+import websocket.messages.ServerMessage;
 
-public class Client {
+public class Client implements NotificationHandler {
     private Boolean signedIn = false;
     private String auth = null;
     private final ServerFacade server;
@@ -37,7 +38,12 @@ public class Client {
         }
     }
 
-    public String eval(String input) {
+    @Override
+    public void notify(ServerMessage message) {
+        System.out.println(message.getMessage());
+    }
+
+    private String eval(String input) {
         try {
             String[] keywords = input.toLowerCase().split(" ");
             String command = (keywords.length > 0) ? keywords[0] : "help";
@@ -51,6 +57,11 @@ public class Client {
                 case "play" -> playGame(parameters);
                 case "observe" -> observeGame(parameters);
                 case "clear" -> clear();
+                case "redraw" -> redraw();
+                case "leave" -> leave();
+                case "makemove" -> makeMove();
+                case "resign" -> resign();
+                case "showmoves" -> showMoves();
                 case "quit" -> "quit";
                 default -> help();
             };
@@ -59,7 +70,7 @@ public class Client {
         }
     }
 
-    public String logIn(String... params) throws ResponseException {
+    private String logIn(String... params) throws ResponseException {
         if (!signedIn) {
             if (params.length < 2) {
                 throw new ResponseException("Expected: <username> <password>");
@@ -74,7 +85,7 @@ public class Client {
         throw new ResponseException("Already logged in");
     }
 
-    public String register(String... params) {
+    private String register(String... params) {
         if (!signedIn) {
             if (params.length < 3) {
                 throw new ResponseException("Expected: <username> <password> <email>");
@@ -90,7 +101,7 @@ public class Client {
         throw new ResponseException("Already logged in");
     }
 
-    public String logOut() {
+    private String logOut() {
         if (signedIn) {
             server.logOut(auth);
             signedIn = false;
@@ -100,12 +111,12 @@ public class Client {
         throw new ResponseException("Not signed in");
     }
 
-    public String clear() {
+    private String clear() {
         server.clear();
         return "Database cleared";
     }
 
-    public String createGame(String... params) {
+    private String createGame(String... params) {
         if (params.length < 1) {
             throw new ResponseException("Expected: <game name>");
         }
@@ -117,7 +128,7 @@ public class Client {
         throw new ResponseException("Not signed in");
     }
 
-    public String playGame(String... params) {
+    private String playGame(String... params) {
         if (params.length < 2) {
             throw new ResponseException("Expected: <gameId> [WHITE|BLACK]");
         }
@@ -149,7 +160,7 @@ public class Client {
         throw new ResponseException("Not signed in");
     }
 
-    public String observeGame(String... params) {
+    private String observeGame(String... params) {
         if (params.length < 1) {
             throw new ResponseException("Expected: <gameID>");
         }
@@ -170,7 +181,7 @@ public class Client {
         throw new ResponseException("Not signed in");
     }
 
-    public String listGames() {
+    private String listGames() {
         if (signedIn) {
             ArrayList<GameData> games = server.listGames(auth);
             var result = new StringBuilder();
@@ -211,7 +222,27 @@ public class Client {
         throw new ResponseException("Game not found");
     }
 
-    public String help() {
+    private String redraw() {
+        return "Current Game";
+    }
+
+    private String leave() {
+        return "Game left";
+    }
+
+    private String makeMove() {
+        return "move made";
+    }
+
+    private String resign() {
+        return "Resigned";
+    }
+
+    private String showMoves() {
+        return "Show moved";
+    }
+
+    private String help() {
         if (signedIn) {
             return """
                     - list
