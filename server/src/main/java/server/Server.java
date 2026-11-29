@@ -6,17 +6,19 @@ import dataaccess.*;
 import dataaccess.sql.SQLDataAccess;
 import io.javalin.*;
 import io.javalin.http.Context;
+import io.javalin.websocket.*;
 import model.*;
 import service.*;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+
+
 import java.util.Map;
 
 public class Server {
 
     private final Javalin javalin;
-    private static Services services;
+    private Services services;
 
     public Server() {
         try {
@@ -28,17 +30,31 @@ public class Server {
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
         // Register your endpoints and exception handlers here.
-        javalin.post("/user", Server::register);
-        javalin.delete("/db", Server::clear);
-        javalin.post("/session", Server::logIn);
-        javalin.delete("/session", Server::logOut);
-        javalin.get("/game", Server::listGames);
-        javalin.post("/game", Server::createGame);
-        javalin.put("/game", Server::joinGame);
+        javalin.post("/user", ctx -> register(ctx));
+        javalin.delete("/db", ctx -> clear(ctx));
+        javalin.post("/session", ctx -> logIn(ctx));
+        javalin.delete("/session", ctx -> logOut(ctx));
+        javalin.get("/game", ctx -> listGames(ctx));
+        javalin.post("/game", ctx -> createGame(ctx));
+        javalin.put("/game", ctx -> joinGame(ctx));
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(ctx -> {
+                ctx.enableAutomaticPings();
+                System.out.println("WebSocket connected");
+            });
+            ws.onMessage(ctx -> getWsMessageHandler(ctx));
+            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+        });
 
     }
 
-    private static void register(Context ctx) {
+
+    private void getWsMessageHandler(WsMessageContext ctx) {
+        var response = Map.of("response", ctx.message());
+        ctx.send(new Gson().toJson(response));
+    }
+
+    private void register(Context ctx) {
         try {
             String json = ctx.body();
             Gson gson = new Gson();
@@ -59,14 +75,13 @@ public class Server {
                 ctx.status(200).result(gson.toJson(result));
             } catch (DataAccessException d) {
                 ctx.status(500).result(new Gson().toJson(Map.of("message", "Error: data not found")));
-                return;
             }
         } catch (AlreadyTakenException e) {
             ctx.status(403).result(new Gson().toJson(Map.of("message", "Error: already taken")));
         }
     }
 
-    private static void clear(Context ctx) {
+    private void clear(Context ctx) {
         try {
             services.clear();
             ctx.status(200);
@@ -75,7 +90,7 @@ public class Server {
         }
     }
 
-    private static void logIn(Context ctx) {
+    private void logIn(Context ctx) {
         String json = ctx.body();
         Gson gson = new Gson();
         LoginInput input = null;
@@ -106,7 +121,7 @@ public class Server {
         }
     }
 
-    private static void logOut(Context ctx) {
+    private void logOut(Context ctx) {
         try {
             services.logoutUser(ctx.header("authorization"));
             ctx.status(200);
@@ -117,7 +132,7 @@ public class Server {
         }
     }
 
-    private static void listGames(Context ctx) {
+    private void listGames(Context ctx) {
         try {
             ArrayList<GameData> gameList = services.listGames(ctx.header("authorization"));
 
@@ -129,7 +144,7 @@ public class Server {
         }
     }
 
-    private static void createGame(Context ctx) {
+    private void createGame(Context ctx) {
 
         String json = ctx.body();
         Gson gson = new Gson();
@@ -156,7 +171,7 @@ public class Server {
         }
     }
 
-    private static void joinGame(Context ctx) {
+    private void joinGame(Context ctx) {
 
         String json = ctx.body();
         Gson gson = new Gson();
