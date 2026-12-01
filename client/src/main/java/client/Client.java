@@ -12,11 +12,18 @@ import websocket.messages.ServerMessage;
 
 public class Client implements NotificationHandler {
     private Boolean signedIn = false;
+    private State state = State.SIGNEDOUT;
     private String auth = null;
     private final ServerFacade server;
 
     public Client(String serverUrl) {
         server = new ServerFacade(serverUrl);
+    }
+
+    private enum State {
+        SIGNEDOUT,
+        SIGNEDIN,
+        INGAME
     }
 
     public void run() {
@@ -71,7 +78,7 @@ public class Client implements NotificationHandler {
     }
 
     private String logIn(String... params) throws ResponseException {
-        if (!signedIn) {
+        if (state == State.SIGNEDOUT) {
             if (params.length < 2) {
                 throw new ResponseException("Expected: <username> <password>");
             }
@@ -79,14 +86,14 @@ public class Client implements NotificationHandler {
             String password = params[1];
             LoginResult result = server.logIn(new LoginInput(username, password));
             auth = result.authToken();
-            signedIn = true;
+            state = State.SIGNEDIN;
             return "Logged in as " + username;
         }
         throw new ResponseException("Already logged in");
     }
 
     private String register(String... params) {
-        if (!signedIn) {
+        if (state == State.SIGNEDOUT) {
             if (params.length < 3) {
                 throw new ResponseException("Expected: <username> <password> <email>");
             }
@@ -95,16 +102,16 @@ public class Client implements NotificationHandler {
             String email = params[2];
             RegisterUserResult result = server.register(new RegisterUserInput(username, password, email));
             auth = result.authToken();
-            signedIn = true;
+            state = State.SIGNEDIN;
             return "Registered and logged in as " + username;
         }
         throw new ResponseException("Already logged in");
     }
 
     private String logOut() {
-        if (signedIn) {
+        if (state == state.SIGNEDIN) {
             server.logOut(auth);
-            signedIn = false;
+            state = State.SIGNEDOUT;
             auth = "";
             return "Logged out";
         }
@@ -120,7 +127,7 @@ public class Client implements NotificationHandler {
         if (params.length < 1) {
             throw new ResponseException("Expected: <game name>");
         }
-        if (signedIn) {
+        if (state == state.SIGNEDIN) {
             String gameName = params[0];
             CreateGameResult result = server.createGame(auth, new CreateGameInput(gameName));
             return gameName + " has GameId " + result.gameID();
@@ -132,7 +139,7 @@ public class Client implements NotificationHandler {
         if (params.length < 2) {
             throw new ResponseException("Expected: <gameId> [WHITE|BLACK]");
         }
-        if (signedIn) {
+        if (state == State.SIGNEDIN) {
             int gameId;
             try {
                 gameId = Integer.parseInt(params[0]);
@@ -153,6 +160,7 @@ public class Client implements NotificationHandler {
                 throw new ResponseException("Expected [WHITE|BLACK]");
             }
             server.joinGame(auth, new JoinGameInput(gameId, color));
+            state = State.INGAME;
             GameData game = findGame(gameId);
             new DrawChessBoard().drawBoard(game.game().getBoard(), color);
             return game.gameName() + " joined as " + color_string;
@@ -164,7 +172,7 @@ public class Client implements NotificationHandler {
         if (params.length < 1) {
             throw new ResponseException("Expected: <gameID>");
         }
-        if (signedIn) {
+        if (state == State.SIGNEDIN) {
             int gameId;
             try {
                 gameId = Integer.parseInt(params[0]);
@@ -176,13 +184,14 @@ public class Client implements NotificationHandler {
             }
             GameData game = findGame(gameId);
             new DrawChessBoard().drawBoard(game.game().getBoard(), ChessGame.TeamColor.WHITE);
+            state = State.INGAME;
             return game.gameName() + " joined as observer";
         }
         throw new ResponseException("Not signed in");
     }
 
     private String listGames() {
-        if (signedIn) {
+        if (state == State.SIGNEDIN) {
             ArrayList<GameData> games = server.listGames(auth);
             var result = new StringBuilder();
             for (GameData game : games) {
@@ -243,7 +252,7 @@ public class Client implements NotificationHandler {
     }
 
     private String help() {
-        if (signedIn) {
+        if (state == state.SIGNEDIN) {
             return """
                     - list
                     - createGame <game name>
@@ -252,6 +261,14 @@ public class Client implements NotificationHandler {
                     - clear
                     - logout
                     - quit""";
+        } else if (state == state.INGAME) {
+            return """
+                    - redraw
+                    - makemove <start position> <end position>
+                    - showmove <piece position>
+                    - leave
+                    - resign
+                    """;
         }
         return """
                 - register <username> <password> <email>
