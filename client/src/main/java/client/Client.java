@@ -1,8 +1,6 @@
 package client;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Scanner;
+import java.util.*;
 
 import com.google.gson.Gson;
 import model.*;
@@ -221,23 +219,52 @@ public class Client implements NotificationHandler {
     }
 
     private String redraw() {
+        stateCheck(State.INGAME);
         new DrawChessBoard().drawBoard(game.game().getBoard(), myColor);
         return "Current Game";
     }
 
-    private String makeMove() {
+    private Map<Character, Integer> ROW_SWITCH = Map.of(
+            'a', 1,
+            'b', 2,
+            'c', 3,
+            'd', 4,
+            'e', 5,
+            'f', 6,
+            'g', 7,
+            'h', 8
+    );
+
+    private String makeMove(String... params) {
+        if (params.length < 2) {
+            throw new ResponseException("Expected: <start position> <end position>");
+        }
+        stateCheck(State.INGAME);
+        ChessPosition start = new ChessPosition(ROW_SWITCH.get(params[0].charAt(0)), params[0].charAt(1));
+        ChessPosition end = new ChessPosition(ROW_SWITCH.get(params[1].charAt(0)), params[1].charAt(1));
         return "move made";
     }
 
-    private String showMoves() {
-        return "Show moved";
+    private String showMoves(String... params) {
+        if (params.length < 1) {
+            throw new ResponseException("Expected: <piece position>");
+        }
+        stateCheck(State.INGAME);
+        ChessPosition pieceSpot = new ChessPosition(ROW_SWITCH.get(params[0].charAt(0)), params[0].charAt(1));
+        ArrayList<ChessMove> possibleMoves = new ArrayList<>(game.game().validMoves(pieceSpot));
+        new DrawChessBoard().drawMoves(game.game().getBoard(), myColor, possibleMoves);
+        return "Valid moves for this piece";
     }
 
     private String leave() {
+        stateCheck(State.INGAME);
+        state = State.SIGNEDIN;
         return "Game left";
     }
 
     private String resign() {
+        stateCheck(State.INGAME);
+        state = State.SIGNEDIN;
         return "Resigned";
     }
 
