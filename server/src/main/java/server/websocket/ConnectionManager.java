@@ -30,23 +30,23 @@ public class ConnectionManager {
     }
 
     public void broadcastAll(ServerMessage message) {
-        broadcastAll(null, message);
+        broadcastAll(null, null, message);
     }
 
-    public void broadcastAll(Integer gameID, ServerMessage message) {
+    public void broadcastAll(Connection connection, Integer gameID, ServerMessage message) {
         String msg = new Gson().toJson(message);
-        for (Connection connection : users.keySet()) {
-            if (users.get(connection).get(0) != gameID && gameID != null) {
+        for (Connection conn : users.keySet()) {
+            if ((users.get(conn).get(0) != gameID && gameID != null) || conn.equals(connection)) {
                 continue;
             }
-            if (!connection.isOpen()) {
-                users.remove(connection);
+            if (!conn.isOpen()) {
+                users.remove(conn);
                 continue;
             }
             try {
-                connection.send(msg);
+                conn.send(msg);
             } catch (IOException ex) {
-                users.remove(connection);
+                users.remove(conn);
             }
         }
     }

@@ -1,5 +1,6 @@
 package server.websocket;
 
+import com.google.gson.Gson;
 import model.*;
 import dataaccess.*;
 import service.EventObserver;
@@ -9,7 +10,9 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
-import websocket.messages.ServerMessage;
+import websocket.messages.*;
+
+import java.io.IOException;
 
 public class WebsocketHandler implements EventObserver, WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -42,10 +45,15 @@ public class WebsocketHandler implements EventObserver, WsConnectHandler, WsMess
         connections.add(connection, gameID, authToken);
         try {
             UserData user = database.verifyUser(authToken);
-            var message = String.format("% has joined", user.username());
-            var serverMessage = new ServerMessage(SeverMessage.)
-        }catch(DataAccessException e){
-
+            if (user != null) {
+                var message = String.format("% has joined", user.username());
+                var serverMessage = new Notification(message);
+                connections.broadcastAll(connection, gameID, serverMessage);
+            } else {
+                sendError(connection, "Error: user not found");
+            }
+        } catch (DataAccessException e) {
+            sendError(connection, "Error: database error");
         }
     }
 
@@ -59,6 +67,15 @@ public class WebsocketHandler implements EventObserver, WsConnectHandler, WsMess
 
     private void leave(Connection connection) {
 
+    }
+
+    private void sendError(Connection conn, String error) {
+        var serverMessage = new Error(error);
+        try {
+            conn.send(new Gson().toJson(serverMessage));
+        } catch (IOException e) {
+            connections.remove(conn);
+        }
     }
 
     @Override

@@ -6,7 +6,7 @@ import com.google.gson.Gson;
 import model.*;
 import chess.*;
 import ui.*;
-import websocket.messages.ServerMessage;
+import websocket.messages.*;
 
 public class Client implements NotificationHandler {
     private State state = State.SIGNEDOUT;
@@ -46,7 +46,14 @@ public class Client implements NotificationHandler {
 
     @Override
     public void notify(ServerMessage message) {
-        System.out.println(message.getMessage());
+        if (message instanceof Notification note) {
+            System.out.println(note.getMessage());
+        } else if (message instanceof ErrorMessage error) {
+            System.out.println(error.getMessage());
+        } else if (message instanceof LoadGame gameLoad) {
+            game = gameLoad.getGame();
+            new DrawChessBoard().drawBoard(game.game().getBoard(), myColor);
+        }
     }
 
     private String eval(String input) {
