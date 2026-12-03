@@ -36,7 +36,9 @@ public class ConnectionManager {
     public void broadcastAll(Connection connection, Integer gameID, ServerMessage message) {
         String msg = new Gson().toJson(message);
         for (Connection conn : users.keySet()) {
-            if ((users.get(conn).get(0) != gameID && gameID != null) || conn.equals(connection)) {
+            if ((users.get(conn).get(0) != gameID && gameID != null) ||
+                    (message.getServerMessageType() != ServerMessage.ServerMessageType.LOAD_GAME
+                            && conn.equals(connection))) {
                 continue;
             }
             if (!conn.isOpen()) {

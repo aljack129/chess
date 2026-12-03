@@ -249,6 +249,14 @@ public class Client implements NotificationHandler {
         stateCheck(State.INGAME);
         ChessPosition start = new ChessPosition(ROW_SWITCH.get(params[0].charAt(0)), params[0].charAt(1));
         ChessPosition end = new ChessPosition(ROW_SWITCH.get(params[1].charAt(0)), params[1].charAt(1));
+        if(!game.game().getBoard().validSpot(start) || !game.game().getBoard().validSpot(end)){
+            throw new ResponseException("Start and end position must be on the board!");
+        }
+        if (myColor == ChessGame.TeamColor.WHITE && end.getRow() == 8 &&
+                game.game().getBoard().getPiece(start).getPieceType() == ChessPiece.PieceType.PAWN ) {
+            System.out.println("Promtion Piece Type:");
+        }
+
         return "move made";
     }
 

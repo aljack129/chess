@@ -10,4 +10,14 @@ public record GameData(int gameID, String gameName, String whiteUsername, String
             return new GameData(gameID, gameName, user.username(), blackUsername, game);
         }
     }
+
+    public GameData removeUser(UserData user) {
+        if (whiteUsername == user.username()) {
+            return new GameData(gameID, gameName, null, blackUsername, game);
+        } else if (blackUsername == user.username()) {
+            return new GameData(gameID, gameName, whiteUsername, null, game);
+        } else {
+            return new GameData(gameID, gameName, whiteUsername, blackUsername, game);
+        }
+    }
 }

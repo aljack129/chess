@@ -8,6 +8,7 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import io.javalin.websocket.*;
 import model.*;
+import server.websocket.*;
 import service.*;
 
 import java.util.ArrayList;
@@ -19,10 +20,14 @@ public class Server {
 
     private final Javalin javalin;
     private Services services;
+    private WebsocketHandler wsHandler;
 
     public Server() {
+
         try {
-            services = new Services(new SQLDataAccess());
+            DataAccess database = new SQLDataAccess();
+            services = new Services(database);
+            wsHandler = new WebsocketHandler(new ConnectionManager(), database);
         } catch (DataAccessException e) {
             System.out.print("Database not built");
         }
@@ -38,21 +43,13 @@ public class Server {
         javalin.post("/game", ctx -> createGame(ctx));
         javalin.put("/game", ctx -> joinGame(ctx));
         javalin.ws("/ws", ws -> {
-            ws.onConnect(ctx -> {
-                ctx.enableAutomaticPings();
-                System.out.println("WebSocket connected");
-            });
-            ws.onMessage(ctx -> getWsMessageHandler(ctx));
-            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+            ws.onConnect(wsHandler);
+            ws.onMessage(wsHandler);
+            ws.onClose(wsHandler);
         });
 
     }
 
-
-    private void getWsMessageHandler(WsMessageContext ctx) {
-        var response = Map.of("response", ctx.message());
-        ctx.send(new Gson().toJson(response));
-    }
 
     private void register(Context ctx) {
         try {
