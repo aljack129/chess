@@ -317,6 +317,16 @@ public class Client implements NotificationHandler {
 
     private String resign() {
         stateCheck(State.INGAME);
+        System.out.println("Do you really want to resign? y/n");
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            System.out.println("\n>>>");
+            String ans = scanner.nextLine();
+            if (ans.equals("y") || ans.equals("Y")) {
+                break;
+            }
+            System.out.println("Expected: [y|n]");
+        }
         ws.resign(auth, game.gameID());
         return "Resigned";
     }

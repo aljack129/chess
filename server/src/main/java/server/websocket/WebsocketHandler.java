@@ -129,7 +129,8 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                         7, 'g',
                         8, 'h'
                 );
-                var message = String.format("%s%d to %s%d",
+                var message = String.format("%s moved %s%d to %s%d",
+                        user.username(),
                         move.getStartPosition().getRow(),
                         RowSwitch.get(move.getStartPosition().getColumn()),
                         move.getEndPosition().getRow(),
