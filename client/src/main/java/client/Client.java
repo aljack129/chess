@@ -233,7 +233,7 @@ public class Client implements NotificationHandler {
         return "Current Game";
     }
 
-    private Map<Character, Integer> ROW_SWITCH = Map.of(
+    private Map<Character, Integer> rowSwitch = Map.of(
             'a', 1,
             'b', 2,
             'c', 3,
@@ -244,7 +244,7 @@ public class Client implements NotificationHandler {
             'h', 8
     );
 
-    private Map<String, ChessPiece.PieceType> PROMOTE_PIECE = Map.of(
+    private Map<String, ChessPiece.PieceType> promotePiece = Map.of(
             "KNIGHT", ChessPiece.PieceType.KNIGHT,
             "QUEEN", ChessPiece.PieceType.QUEEN,
             "BISHOP", ChessPiece.PieceType.BISHOP,
@@ -257,8 +257,8 @@ public class Client implements NotificationHandler {
         }
         stateCheck(State.INGAME);
 
-        ChessPosition start = new ChessPosition(params[0].charAt(1) - '0', ROW_SWITCH.get(params[0].charAt(0)));
-        ChessPosition end = new ChessPosition(params[1].charAt(1) - '0', ROW_SWITCH.get(params[1].charAt(0)));
+        ChessPosition start = new ChessPosition(params[0].charAt(1) - '0', rowSwitch.get(params[0].charAt(0)));
+        ChessPosition end = new ChessPosition(params[1].charAt(1) - '0', rowSwitch.get(params[1].charAt(0)));
 
         if (!game.game().getBoard().validSpot(start) || !game.game().getBoard().validSpot(end)) {
             throw new ResponseException("Start and end position must be on the board!");
@@ -272,7 +272,7 @@ public class Client implements NotificationHandler {
             while (true) {
                 System.out.println("\n>>>");
                 String pieceType = scanner.nextLine();
-                type = PROMOTE_PIECE.get(pieceType.toUpperCase());
+                type = promotePiece.get(pieceType.toUpperCase());
                 if (type != null) {
                     break;
                 }
@@ -301,7 +301,7 @@ public class Client implements NotificationHandler {
             throw new ResponseException("Expected: <piece position>");
         }
         stateCheck(State.INGAME);
-        ChessPosition pieceSpot = new ChessPosition(params[0].charAt(1) - '0', ROW_SWITCH.get(params[0].charAt(0)));
+        ChessPosition pieceSpot = new ChessPosition(params[0].charAt(1) - '0', rowSwitch.get(params[0].charAt(0)));
         Collection<ChessMove> possMove = game.game().validMoves(pieceSpot);
         ArrayList<ChessMove> possibleMoves = (possMove == null) ? new ArrayList<>() : new ArrayList<>(possMove);
         new DrawChessBoard().drawMoves(game.game().getBoard(), myColor, possibleMoves);
