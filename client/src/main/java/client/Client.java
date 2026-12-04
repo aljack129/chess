@@ -301,7 +301,7 @@ public class Client implements NotificationHandler {
             throw new ResponseException("Expected: <piece position>");
         }
         stateCheck(State.INGAME);
-        ChessPosition pieceSpot = new ChessPosition(params[0].charAt(1), ROW_SWITCH.get(params[0].charAt(0)));
+        ChessPosition pieceSpot = new ChessPosition(params[0].charAt(1) - '0', ROW_SWITCH.get(params[0].charAt(0)));
         Collection<ChessMove> possMove = game.game().validMoves(pieceSpot);
         ArrayList<ChessMove> possibleMoves = (possMove == null) ? new ArrayList<>() : new ArrayList<>(possMove);
         new DrawChessBoard().drawMoves(game.game().getBoard(), myColor, possibleMoves);
@@ -345,7 +345,7 @@ public class Client implements NotificationHandler {
             return """
                     - redraw
                     - makemove <start position> <end position>
-                    - showmove <piece position>
+                    - showmoves <piece position>
                     - leave
                     - resign
                     """;
