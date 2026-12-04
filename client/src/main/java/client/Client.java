@@ -255,6 +255,11 @@ public class Client implements NotificationHandler {
         if (params.length < 2) {
             throw new ResponseException("Expected: <start position> <end position>");
         }
+        for (String p : params) {
+            if (p.length() != 2) {
+                throw new ResponseException("Please write the position as a1, h5, etc");
+            }
+        }
         stateCheck(State.INGAME);
 
         ChessPosition start = new ChessPosition(params[0].charAt(1) - '0', rowSwitch.get(params[0].charAt(0)));
@@ -323,12 +328,13 @@ public class Client implements NotificationHandler {
             System.out.println("\n>>>");
             String ans = scanner.nextLine();
             if (ans.equals("y") || ans.equals("Y")) {
-                break;
+                ws.resign(auth, game.gameID());
+                return "Resigned";
+            } else if (ans.equals("n") || ans.equals("N")) {
+                return "Okay!";
             }
             System.out.println("Expected: [y|n]");
         }
-        ws.resign(auth, game.gameID());
-        return "Resigned";
     }
 
     private String help() {

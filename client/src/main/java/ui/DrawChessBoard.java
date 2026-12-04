@@ -152,6 +152,14 @@ public class DrawChessBoard {
                     out.print(SET_BG_COLOR_GREEN);
                     out.print(SET_TEXT_COLOR_BLUE);
                 }
+            } else {
+                if (currColor == ChessGame.TeamColor.BLACK) {
+                    out.print(SET_BG_COLOR_BLACK);
+                    out.print(SET_TEXT_COLOR_BLUE);
+                } else {
+                    out.print(SET_BG_COLOR_WHITE);
+                    out.print(SET_TEXT_COLOR_BLUE);
+                }
             }
         } else {
             if (currColor == ChessGame.TeamColor.BLACK) {
