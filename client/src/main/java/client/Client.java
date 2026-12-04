@@ -2,7 +2,6 @@ package client;
 
 import java.util.*;
 
-import com.google.gson.Gson;
 import model.*;
 import chess.*;
 import ui.*;
@@ -14,9 +13,11 @@ public class Client implements NotificationHandler {
     private GameData game = null;
     private ChessGame.TeamColor myColor = null;
     private final ServerFacade server;
+    private final WebSocketFacade ws;
 
     public Client(String serverUrl) {
         server = new ServerFacade(serverUrl);
+        ws = new WebSocketFacade(serverUrl, this);
     }
 
     private enum State {
@@ -69,10 +70,9 @@ public class Client implements NotificationHandler {
                 case "creategame" -> createGame(parameters);
                 case "play" -> playGame(parameters);
                 case "observe" -> observeGame(parameters);
-                case "clear" -> clear();
                 case "redraw" -> redraw();
-                case "makemove" -> makeMove();
-                case "showmoves" -> showMoves();
+                case "makemove" -> makeMove(parameters);
+                case "showmoves" -> showMoves(parameters);
                 case "leave" -> leave();
                 case "resign" -> resign();
                 case "quit" -> "quit";
@@ -158,6 +158,7 @@ public class Client implements NotificationHandler {
             throw new ResponseException("Expected [WHITE|BLACK]");
         }
         server.joinGame(auth, new JoinGameInput(gameId, color));
+        ws.connect(auth, gameId);
         state = State.INGAME;
         game = findGame(gameId);
         myColor = color;
@@ -181,7 +182,8 @@ public class Client implements NotificationHandler {
         }
         game = findGame(gameId);
         myColor = ChessGame.TeamColor.WHITE;
-        new DrawChessBoard().drawBoard(game.game().getBoard(), myColor);
+        //new DrawChessBoard().drawBoard(game.game().getBoard(), myColor);
+        ws.connect(auth, gameId);
         state = State.INGAME;
         return game.gameName() + " joined as observer";
     }
@@ -242,22 +244,56 @@ public class Client implements NotificationHandler {
             'h', 8
     );
 
+    private Map<String, ChessPiece.PieceType> PROMOTE_PIECE = Map.of(
+            "KNIGHT", ChessPiece.PieceType.KNIGHT,
+            "QUEEN", ChessPiece.PieceType.QUEEN,
+            "BISHOP", ChessPiece.PieceType.BISHOP,
+            "ROOK", ChessPiece.PieceType.ROOK
+    );
+
     private String makeMove(String... params) {
         if (params.length < 2) {
             throw new ResponseException("Expected: <start position> <end position>");
         }
         stateCheck(State.INGAME);
-        ChessPosition start = new ChessPosition(ROW_SWITCH.get(params[0].charAt(0)), params[0].charAt(1));
-        ChessPosition end = new ChessPosition(ROW_SWITCH.get(params[1].charAt(0)), params[1].charAt(1));
-        if(!game.game().getBoard().validSpot(start) || !game.game().getBoard().validSpot(end)){
+
+        ChessPosition start = new ChessPosition(params[0].charAt(1) - '0', ROW_SWITCH.get(params[0].charAt(0)));
+        ChessPosition end = new ChessPosition(params[1].charAt(1) - '0', ROW_SWITCH.get(params[1].charAt(0)));
+
+        if (!game.game().getBoard().validSpot(start) || !game.game().getBoard().validSpot(end)) {
             throw new ResponseException("Start and end position must be on the board!");
         }
-        if (myColor == ChessGame.TeamColor.WHITE && end.getRow() == 8 &&
-                game.game().getBoard().getPiece(start).getPieceType() == ChessPiece.PieceType.PAWN ) {
-            System.out.println("Promtion Piece Type:");
-        }
 
-        return "move made";
+        ChessPiece.PieceType type = null;
+        if (myColor == ChessGame.TeamColor.WHITE && end.getRow() == 8 &&
+                game.game().getBoard().getPiece(start).getPieceType() == ChessPiece.PieceType.PAWN) {
+            System.out.println("Promtion Piece Type:");
+            Scanner scanner = new Scanner(System.in);
+            while (true) {
+                System.out.println("\n>>>");
+                String pieceType = scanner.nextLine();
+                type = PROMOTE_PIECE.get(pieceType.toUpperCase());
+                if (type != null) {
+                    break;
+                }
+                System.out.println("Expected: [QUEEN|ROOK|BISHOP|KNIGHT]");
+            }
+        }
+        if (game.game().getGameState()) {
+            throw new ResponseException("The game is over. No more moves can be made");
+        }
+        if (!game.game().getBoard().getPiece(start).getTeamColor().equals(myColor)) {
+            throw new ResponseException("You can't make a move for your opponent");
+        }
+        ChessMove move = new ChessMove(start, end, type);
+        ArrayList<ChessMove> possibleMoves = new ArrayList<>(game.game().validMoves(start));
+        if (!possibleMoves.contains(move)) {
+            throw new ResponseException("Invalid Move");
+        }
+        ws.makeMove(auth, game.gameID(), move);
+        game = findGame(game.gameID());
+        new DrawChessBoard().drawBoard(game.game().getBoard(), myColor);
+        return "Move made!";
     }
 
     private String showMoves(String... params) {
@@ -266,7 +302,8 @@ public class Client implements NotificationHandler {
         }
         stateCheck(State.INGAME);
         ChessPosition pieceSpot = new ChessPosition(ROW_SWITCH.get(params[0].charAt(0)), params[0].charAt(1));
-        ArrayList<ChessMove> possibleMoves = new ArrayList<>(game.game().validMoves(pieceSpot));
+        Collection<ChessMove> possMove = game.game().validMoves(pieceSpot);
+        ArrayList<ChessMove> possibleMoves = (possMove == null) ? new ArrayList<>() : new ArrayList<>(game.game().validMoves(pieceSpot));
         new DrawChessBoard().drawMoves(game.game().getBoard(), myColor, possibleMoves);
         return "Valid moves for this piece";
     }
@@ -274,12 +311,13 @@ public class Client implements NotificationHandler {
     private String leave() {
         stateCheck(State.INGAME);
         state = State.SIGNEDIN;
+        ws.leave(auth, game.gameID());
         return "Game left";
     }
 
     private String resign() {
         stateCheck(State.INGAME);
-        state = State.SIGNEDIN;
+        ws.resign(auth, game.gameID());
         return "Resigned";
     }
 

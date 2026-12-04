@@ -33,10 +33,15 @@ public class DrawChessBoard {
         out.print(ERASE_SCREEN);
 
         ArrayList<ChessPosition> possibleSpots = new ArrayList<>();
-        for (ChessMove move : moves) {
-            possibleSpots.add(move.getEndPosition());
+        ChessPosition start = null;
+        if (moves.size() > 0) {
+            for (ChessMove move : moves) {
+                possibleSpots.add(move.getEndPosition());
+            }
+            start = moves.getFirst().getStartPosition();
+        } else {
+            possibleSpots = null;
         }
-        ChessPosition start = moves.getFirst().getStartPosition();
 
         drawHeadFoot(out, color);
         drawRows(out, color, board, start, possibleSpots);
@@ -111,16 +116,17 @@ public class DrawChessBoard {
             }
         }
         if (ChessGame.TeamColor.BLACK == color) {
-            for (int colNum = 1; colNum <= 8; colNum++) {
-                drawSquare(out, boardRow, colNum, rowNum, currColor, board, start, possibleMoves);
-                currColor = changeColor(currColor);
-            }
-        } else {
             for (int colNum = 8; colNum >= 1; colNum--) {
                 drawSquare(out, boardRow, colNum, rowNum, currColor, board, start, possibleMoves);
                 currColor = changeColor(currColor);
             }
+        } else {
+            for (int colNum = 1; colNum <= 8; colNum++) {
+                drawSquare(out, boardRow, colNum, rowNum, currColor, board, start, possibleMoves);
+                currColor = changeColor(currColor);
+            }
         }
+
 
         setBlack(out);
         out.print(EMPTY);

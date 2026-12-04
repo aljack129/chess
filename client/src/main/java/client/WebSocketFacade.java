@@ -4,7 +4,7 @@ import chess.ChessMove;
 import com.google.gson.Gson;
 import jakarta.websocket.*;
 import websocket.commands.UserGameCommand;
-import websocket.messages.ServerMessage;
+import websocket.messages.*;
 
 import java.net.URI;
 
@@ -28,9 +28,15 @@ public class WebSocketFacade extends Endpoint {
             //set message handler
             this.session.addMessageHandler(new MessageHandler.Whole<String>() {
                 @Override
-                public void onMessage(String message) {
-                    ServerMessage notification = new Gson().fromJson(message, ServerMessage.class);
-                    notificationHandler.notify(notification);
+                public void onMessage(String json) {
+                    ServerMessage gen = new Gson().fromJson(json, ServerMessage.class);
+                    if (gen.getServerMessageType().equals(ServerMessage.ServerMessageType.NOTIFICATION)) {
+                        notificationHandler.notify(new Gson().fromJson(json, Notification.class));
+                    } else if (gen.getServerMessageType().equals(ServerMessage.ServerMessageType.ERROR)) {
+                        notificationHandler.notify(new Gson().fromJson(json, ErrorMessage.class));
+                    } else if (gen.getServerMessageType().equals(ServerMessage.ServerMessageType.LOAD_GAME)) {
+                        notificationHandler.notify(new Gson().fromJson(json, LoadGame.class));
+                    }
                 }
             });
         } catch (DeploymentException | IOException | URISyntaxException ex) {
@@ -42,7 +48,16 @@ public class WebSocketFacade extends Endpoint {
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 
-    public void leave(String auth, int gameID) throws Exception {
+    public void connect(String auth, int gameID) throws ResponseException {
+        try {
+            var command = new UserGameCommand(UserGameCommand.CommandType.CONNECT, auth, gameID, null);
+            this.session.getBasicRemote().sendText(new Gson().toJson(command));
+        } catch (IOException e) {
+            throw new ResponseException("Server Error");
+        }
+    }
+
+    public void leave(String auth, int gameID) throws ResponseException {
         try {
             var command = new UserGameCommand(UserGameCommand.CommandType.LEAVE, auth, gameID, null);
             this.session.getBasicRemote().sendText(new Gson().toJson(command));
@@ -51,7 +66,7 @@ public class WebSocketFacade extends Endpoint {
         }
     }
 
-    public void makeMove(String auth, int gameID, ChessMove move) throws Exception {
+    public void makeMove(String auth, int gameID, ChessMove move) throws ResponseException {
         try {
             var command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, auth, gameID, move);
             this.session.getBasicRemote().sendText(new Gson().toJson(command));
@@ -60,7 +75,7 @@ public class WebSocketFacade extends Endpoint {
         }
     }
 
-    public void resign(String auth, int gameID) throws Exception {
+    public void resign(String auth, int gameID) throws ResponseException {
         try {
             var command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, auth, gameID, null);
             this.session.getBasicRemote().sendText(new Gson().toJson(command));
