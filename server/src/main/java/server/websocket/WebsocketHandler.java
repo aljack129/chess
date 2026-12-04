@@ -119,7 +119,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 var loadMessage = new LoadGame(gameInfo);
                 connections.broadcastAll(connection, gameInfo.gameID(), loadMessage);
 
-                Map<Integer, Character> RowSwitch = Map.of(
+                Map<Integer, Character> rowSwitch = Map.of(
                         1, 'a',
                         2, 'b',
                         3, 'c',
@@ -132,9 +132,9 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 var message = String.format("%s moved %d%s to %d%s",
                         user.username(),
                         move.getStartPosition().getRow(),
-                        RowSwitch.get(move.getStartPosition().getColumn()),
+                        rowSwitch.get(move.getStartPosition().getColumn()),
                         move.getEndPosition().getRow(),
-                        RowSwitch.get(move.getEndPosition().getColumn()));
+                        rowSwitch.get(move.getEndPosition().getColumn()));
                 var serverMessage = new Notification(message);
                 connections.broadcastAll(connection, command.getGameID(), serverMessage);
 
